@@ -11,7 +11,7 @@ An interactive 3D virtual art gallery built with **React**, **Vite**, and **Thre
    - Built a custom Vite virtual module plugin (`vite.config.js`) that auto-discovers `.jpg`, `.jpeg`, `.png`, and `.webp` files in `prompt/` first (falling back to `public/artworks/`). If a single tall vertical screenshot grid is dropped into `prompt/`, the app programmatically slices it into individual gallery canvases.
 
 2. **Minimalist Loading Screen**
-   - Dark `#121212` entry screen featuring the serif title **“Our Museum”**, subtitle **“Made for you by Anees”**, a horizontal progress bar (`"Preparing the collection..."`), and a live percentage counter that fades smoothly into the 3D hall.
+   - Dark `#121212` entry screen featuring the serif title **“Our Museum”**, subtitle **“Made for you by Anish”**, a horizontal progress bar (`"Preparing the collection..."`), and a live percentage counter that fades smoothly into the 3D hall.
 
 3. **Modern 3D Museum Architecture (`src/scene/museum.js`, `src/scene/textures.js`)**
    - Procedural terrazzo/polished stone floor texture, warm off-white plaster walls, dark matte charcoal ceiling, recessed track rails with angled spotlight canisters, and oak double entrance doors with an **“Our Museum”** sign.
@@ -19,10 +19,10 @@ An interactive 3D virtual art gallery built with **React**, **Vite**, and **Thre
    - 11 sleek black-framed artworks with generous warm-white matting, drop shadow plates, wall caption plaques, and soft radial spotlight glow pools. Clicking any frame opens its romantic exhibit caption card.
    - Minimalist slatted oak gallery benches with matte-black steel legs, including one placed in front of the interactive finale screen.
 
-4. **Rebuilt Sculpted 3D Couple Avatars & Hand-Holding (`src/scene/avatars.js`)**
-   - Rebuilt both characters from basic cylinders into smooth `LatheGeometry` sculpted proportions:
-     - **Female Avatar (player):** Cream knit sweater, gold pendant necklace, leather belt with brass buckle, tailored olive-sage trousers, white platform sneakers, sculpted oval head with ears/nose/brows/blush/glossy eyes & animated blinking eyelids, and a glossy dark-espresso **layered wavy hairstyle** with side-swept bangs, cheek tendrils, 7-strand swaying back locks, and a pearl hair clip accent.
-     - **Anees (companion):** White button-down shirt with structured collar, forest-olive V-neck knit vest, rolled sleeves, wristwatch, warm khaki chinos with belt & buckle, polished brown leather derbies, sculpted face with blinking eyes, and a **styled swept-back wavy quiff**. Displays a floating `● Anees` name pill overhead.
+4. **Chibi Vinyl Figurine 3D Couple & Hand-Holding (`src/scene/avatars.js`)**
+   - Built adorable stylized chibi figurine proportions with bright unobstructed faces, glossy dual-catchlight eyes, blinking eyelids, arched brows, button nose, warm rosy cheeks, and smooth continuous limbs:
+     - **Female Figurine (player):** Flowing pleated ivory-white A-line dress with slim straps, dainty cream flats, and warm chestnut-brown **flared wavy shoulder-length hair** cleanly framing her face.
+     - **Anish (companion):** Tailored dark charcoal suit jacket with lapels, white shirt, dark tie, dress shoes, and warm chestnut-brown **swept-up pompadour quiff hair**. Displays a floating `● Anish` name pill overhead.
    - **Hold Hands Mechanic (`E` or UI button):** Enabled by default; the couple walks side by side with joined inner arms, synchronized stride bob, gentle hair sway, occasional warm glances at each other, and a mini heart burst + soft chime when toggling.
 
 5. **Soundtrack & Soft-Corner Synced Lyrics (`src/audio.js`, `src/App.jsx`)**
@@ -31,10 +31,10 @@ An interactive 3D virtual art gallery built with **React**, **Vite**, and **Thre
    - Layered procedural Web Audio API SFX for **hold-hands chimes**, **celebration chords**, and **firecracker bursts**.
 
 6. **Interactive “Will you be my girlfriend? 🥺” Finale (`src/scene/celebration.js`, `src/components/CatHeartSvg.jsx`)**
-   - Walking into the finale zone in front of the far wall prompts **Anees** to release hands, step aside, and **kneel on one knee** presenting a handcrafted **bouquet of 5 red roses** wrapped in kraft paper with a blush satin ribbon.
+   - Walking into the finale zone in front of the far wall prompts **Anish** to release hands, step aside, and **kneel on one knee** presenting a handcrafted **bouquet of 5 red roses** wrapped in kraft paper with a blush satin ribbon.
    - The large framed wall screen opens with a cute illustrated cat holding a heart, **“Will you be my girlfriend? 🥺”**, and **Yes / No** buttons (plus an eye toggle to peek back at the kneeling avatars).
    - Every **No** click displays an escalating playful message and enlarges the **Yes** button until it nearly fills the screen.
-   - Clicking **Yes** switches the screen to **“officially yours now ❤️”**, launches an opening **3-rocket 3D firecracker salvo** with pulsing rose-gold flash lighting, showers the room in **3D & 2D floating hearts + pastel confetti**, and animates Anees standing up for a swaying **embrace/hug**. During the celebration, users can **click anywhere on the canvas** or press the **Fireworks** button to launch more firecrackers.
+   - Clicking **Yes** switches the screen to **“officially yours now ❤️”**, launches an opening **3-rocket 3D firecracker salvo** with pulsing rose-gold flash lighting, showers the room in **3D & 2D floating hearts + pastel confetti**, and animates Anish standing up for a swaying **embrace/hug**. During the celebration, users can **click anywhere on the canvas** or press the **Fireworks** button to launch more firecrackers.
 
 7. **Centralized Configuration (`src/config.js`)**
    - Every piece of text — title, subtitle, plaque dedication, companion name, exhibit captions, girlfriend question, playful “No” messages, accepted message, and synced corner lyrics — is editable in one file.

@@ -211,7 +211,7 @@ export class MuseumEngine {
     const next = Boolean(value);
     if (next !== this.holdHands && this.avatars && this.celebration && this.mode === 'explore') {
       const mid = new THREE.Vector3()
-        .addVectors(this.avatars.girl.root.position, this.avatars.anees.root.position)
+        .addVectors(this.avatars.girl.root.position, this.avatars.anish.root.position)
         .multiplyScalar(0.5);
       if (next) this.celebration.popMiniHearts(mid);
       ambientMusic.playHoldHandsChime(next);
@@ -253,7 +253,7 @@ export class MuseumEngine {
 
   /** Allows peeking back at the 3D scene if user temporarily closes modal */
   dismissProposalOverlay() {
-    // Keep Anees kneeling if still at the wall, let user reopen easily
+    // Keep Anish kneeling if still at the wall, let user reopen easily
     this.callbacks.onProposalOverlayVisible?.(false);
   }
 
@@ -331,7 +331,7 @@ export class MuseumEngine {
       this.callbacks.onHoldHandsChange?.(false);
       this.callbacks.onArtworkSelect?.(null);
       this.callbacks.onModeChange?.('proposal');
-      // Brief pause so the user watches Anees step aside and kneel with the roses!
+      // Brief pause so the user watches Anish step aside and kneel with the roses!
       window.setTimeout(() => {
         if (!this.disposed && this.mode === 'proposal') {
           this.callbacks.onProposalOverlayVisible?.(true);
@@ -384,7 +384,7 @@ export class MuseumEngine {
 
   updateNamePill() {
     if (!this.avatars || !this.callbacks.onNamePillUpdate) return;
-    this.avatars.anees.nameAnchor.getWorldPosition(this.tempVec);
+    this.avatars.anish.nameAnchor.getWorldPosition(this.tempVec);
     this.tempVec.project(this.camera);
 
     const w = this.container.clientWidth || window.innerWidth;
