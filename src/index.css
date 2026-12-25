@@ -125,6 +125,67 @@ body,
   color: #8b867e;
 }
 
+.loading-enter-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  animation: enterFadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes enterFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.loading-enter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.78rem 1.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 241, 236, 0.28);
+  background: rgba(244, 241, 236, 0.1);
+  color: #f4f1ec;
+  font-family: var(--font-serif);
+  font-size: 1.18rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 0.25s ease, border-color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+}
+
+.loading-enter-btn:hover {
+  background: rgba(223, 91, 113, 0.85);
+  border-color: rgba(255, 205, 214, 0.65);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 36px rgba(223, 91, 113, 0.35);
+}
+
+.loading-mute-link {
+  border: none;
+  background: transparent;
+  color: rgba(170, 165, 157, 0.72);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.loading-mute-link:hover {
+  color: #f4f1ec;
+}
+
 /* ───────────────── Floating Companion Name Pill ───────────────── */
 .companion-pill {
   position: fixed;

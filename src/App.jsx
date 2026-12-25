@@ -98,6 +98,7 @@ export default function App() {
   const autoPlayedRef = useRef(false);
 
   const [progress, setProgress] = useState(0);
+  const [readyToEnter, setReadyToEnter] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [holdHands, setHoldHands] = useState(true);
   const [musicOn, setMusicOn] = useState(false);
@@ -127,9 +128,34 @@ export default function App() {
     });
   }, []);
 
-  // Gracefully start "Be My Baby" on the user's first interaction inside the app
+  // Once loading reaches 100%, allow Enter/Space to unlock audio & step inside
   useEffect(() => {
-    if (!loaded) return;
+    if (!readyToEnter || loaded) return;
+    const onKey = (e) => {
+      if (e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault();
+        handleEnterMuseum();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [readyToEnter, loaded]);
+
+  const handleEnterMuseum = async () => {
+    autoPlayedRef.current = true;
+    const ok = await ambientMusic.play();
+    setMusicOn(ok);
+    setLoaded(true);
+  };
+
+  const handleEnterMuted = () => {
+    autoPlayedRef.current = true;
+    setLoaded(true);
+  };
+
+  // Fallback: if somehow entered silently without clicking play yet, unlock on first click
+  useEffect(() => {
+    if (!loaded || musicOn) return;
     const tryStart = async () => {
       if (autoPlayedRef.current) return;
       autoPlayedRef.current = true;
@@ -144,7 +170,7 @@ export default function App() {
       window.removeEventListener('pointerdown', tryStart);
       window.removeEventListener('keydown', tryStart);
     };
-  }, [loaded]);
+  }, [loaded, musicOn]);
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -158,9 +184,20 @@ export default function App() {
       onReady: () => {
         if (!alive) return;
         setProgress(100);
-        window.setTimeout(() => {
-          if (alive) setLoaded(true);
-        }, 420);
+        window.setTimeout(async () => {
+          if (!alive) return;
+          // Attempt immediate autoplay right as the loader completes
+          const ok = await ambientMusic.play();
+          if (!alive) return;
+          if (ok) {
+            autoPlayedRef.current = true;
+            setMusicOn(true);
+            setLoaded(true);
+          } else {
+            // Browser blocked unmuted autoplay — show sleek one-tap "Enter Our Museum"
+            setReadyToEnter(true);
+          }
+        }, 380);
       },
       onHoldHandsChange: (val) => {
         if (alive) setHoldHands(val);
@@ -265,10 +302,21 @@ export default function App() {
             <div className="loading-fill" style={{ width: `${progress}%` }} />
           </div>
           <div className="loading-meta">
-            <span>{MUSEUM_CONFIG.loadingText}</span>
+            <span>{readyToEnter && !loaded ? 'Ready' : MUSEUM_CONFIG.loadingText}</span>
             <span>{progress}%</span>
           </div>
         </div>
+        {readyToEnter && !loaded && (
+          <div className="loading-enter-wrap">
+            <button type="button" className="loading-enter-btn" onClick={handleEnterMuseum}>
+              <Music size={15} />
+              <span>Enter Our Museum</span>
+            </button>
+            <button type="button" className="loading-mute-link" onClick={handleEnterMuted}>
+              Enter without music
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Floating Companion Name Pill (`● Anish`) */}
