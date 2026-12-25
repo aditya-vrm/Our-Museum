@@ -613,7 +613,7 @@ body,
   -webkit-backdrop-filter: blur(10px);
   border-left: 2px solid rgba(243, 139, 160, 0.85);
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
-  animation: lyricFade 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: lyricFade 0.22s ease-out;
   opacity: 0.78;
 }
 

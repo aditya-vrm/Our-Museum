@@ -3,7 +3,9 @@ import { MUSEUM_CONFIG } from './config.js';
 /**
  * Audio manager for "Our Museum":
  * - Plays the uploaded soundtrack (`public/audio/be-my-baby.m4a`) smoothly on loop.
- * - Uses a tight 100ms sync ticker so bottom-left corner lyrics switch on the exact beat.
+ * - Uses `audio.currentTime` as the SINGLE source of truth inside a
+ *   `requestAnimationFrame` loop (plus `timeupdate`, `seeked`, `play`, `pause`,
+ *   and `visibilitychange`) — zero independent timers or counters!
  * - Generates delicate Web Audio API SFX (firecracker bursts, hold-hands chime, chord).
  */
 class MuseumAudio {
@@ -12,7 +14,9 @@ class MuseumAudio {
     this.sfxCtx = null;
     this.playing = false;
     this.onTimeUpdateCb = null;
-    this.syncTimer = null;
+    this.rafId = 0;
+    this.lastLineIndex = -2;
+    this.boundVisibility = () => this.emitTime();
   }
 
   init() {
@@ -24,24 +28,42 @@ class MuseumAudio {
     el.playsInline = true;
     el.addEventListener('timeupdate', () => this.emitTime());
     el.addEventListener('seeked', () => this.emitTime());
+    el.addEventListener('play', () => {
+      this.playing = true;
+      this.startLoop();
+      this.emitTime();
+    });
+    el.addEventListener('pause', () => {
+      this.playing = false;
+      this.stopLoop();
+      this.emitTime();
+    });
     el.addEventListener('ended', () => {
       this.playing = false;
-      this.stopTicker();
+      this.stopLoop();
+      this.emitTime();
     });
+    document.addEventListener('visibilitychange', this.boundVisibility);
     this.audio = el;
   }
 
-  startTicker() {
-    if (this.syncTimer) return;
-    this.syncTimer = window.setInterval(() => {
-      if (this.playing) this.emitTime();
-    }, 50);
+  startLoop() {
+    if (this.rafId) return;
+    const tick = () => {
+      if (!this.audio || this.audio.paused) {
+        this.rafId = 0;
+        return;
+      }
+      this.emitTime();
+      this.rafId = requestAnimationFrame(tick);
+    };
+    this.rafId = requestAnimationFrame(tick);
   }
 
-  stopTicker() {
-    if (this.syncTimer) {
-      window.clearInterval(this.syncTimer);
-      this.syncTimer = null;
+  stopLoop() {
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = 0;
     }
   }
 
@@ -56,6 +78,10 @@ class MuseumAudio {
     this.onTimeUpdateCb = cb;
   }
 
+  /**
+   * Computes active lyric strictly as the last entry where
+   * `audio.currentTime >= lyric.time`.
+   */
   emitTime() {
     if (!this.audio || !this.onTimeUpdateCb) return;
     const t = this.audio.currentTime || 0;
@@ -71,12 +97,13 @@ class MuseumAudio {
         break;
       }
     }
+    this.lastLineIndex = lineIndex;
     this.onTimeUpdateCb({
       time: t,
       duration,
       line: currentLine,
       lineIndex,
-      playing: this.playing,
+      playing: !this.audio.paused,
     });
   }
 
@@ -86,7 +113,7 @@ class MuseumAudio {
     try {
       await this.audio.play();
       this.playing = true;
-      this.startTicker();
+      this.startLoop();
       this.emitTime();
       return true;
     } catch {
@@ -99,7 +126,7 @@ class MuseumAudio {
     if (!this.audio) return;
     this.audio.pause();
     this.playing = false;
-    this.stopTicker();
+    this.stopLoop();
     this.emitTime();
   }
 
