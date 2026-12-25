@@ -35,7 +35,7 @@ class MuseumAudio {
     if (this.syncTimer) return;
     this.syncTimer = window.setInterval(() => {
       if (this.playing) this.emitTime();
-    }, 100);
+    }, 50);
   }
 
   stopTicker() {
