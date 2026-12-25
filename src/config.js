@@ -9,14 +9,15 @@
  */
 
 export const MUSEUM_CONFIG = {
-  // Title & Loading Screen (no girl's name shown anywhere)
+  // Title & Loading Screen
   museumTitle: 'Our Museum',
   partnerFrom: 'Anish',
-  loadingSubtitle: 'Made for you by {from}',
+  partnerTo: 'Hlutie',
+  loadingSubtitle: 'From {from} To {to}',
   loadingText: 'Preparing the collection...',
 
   // Entrance Centerpiece Pedestal Plaque
-  plaqueTitle: 'For You',
+  plaqueTitle: 'For {to}',
   plaqueBody:
     'Every frame in this hall holds a quiet feeling I never want to fade. Walk slowly — there is something I have been wanting to ask you at the end.',
 
@@ -148,7 +149,7 @@ export const MUSEUM_CONFIG = {
     ],
     // Shown on the wall after clicking "Yes"
     acceptedTitle: 'officially yours now ❤️',
-    acceptedSubtitle: '{from}  •  best yes ever',
+    acceptedSubtitle: '{from} & {to}  •  best yes ever',
   },
 
   // Controls Hint & Labels
@@ -159,7 +160,9 @@ export const MUSEUM_CONFIG = {
   walkAgainLabel: 'Explore Again',
 };
 
-/** Helper to replace {from} placeholder cleanly. */
+/** Helper to replace {from} and {to} placeholders cleanly. */
 export function formatText(template) {
-  return String(template || '').replaceAll('{from}', MUSEUM_CONFIG.partnerFrom);
+  return String(template || '')
+    .replaceAll('{from}', MUSEUM_CONFIG.partnerFrom)
+    .replaceAll('{to}', MUSEUM_CONFIG.partnerTo);
 }
