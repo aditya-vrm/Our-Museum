@@ -3,18 +3,16 @@ import { MUSEUM_CONFIG } from './config.js';
 /**
  * Audio manager for "Our Museum":
  * - Plays the uploaded soundtrack (`public/audio/be-my-baby.m4a`) smoothly on loop.
- * - Reports current playback time & active soft-corner lyric line.
- * - Generates delicate Web Audio API SFX (firecracker launch/sparkle pop,
- *   hold-hands chime, celebration chord) layered cleanly over the music.
+ * - Uses a tight 100ms sync ticker so bottom-left corner lyrics switch on the exact beat.
+ * - Generates delicate Web Audio API SFX (firecracker bursts, hold-hands chime, chord).
  */
 class MuseumAudio {
   constructor() {
     this.audio = null;
     this.sfxCtx = null;
     this.playing = false;
-    this.hasInteracted = false;
     this.onTimeUpdateCb = null;
-    this.rafId = 0;
+    this.syncTimer = null;
   }
 
   init() {
@@ -22,13 +20,29 @@ class MuseumAudio {
     const el = new Audio(MUSEUM_CONFIG.music.src);
     el.loop = true;
     el.preload = 'auto';
-    el.volume = 0.62;
+    el.volume = 0.65;
     el.playsInline = true;
     el.addEventListener('timeupdate', () => this.emitTime());
+    el.addEventListener('seeked', () => this.emitTime());
     el.addEventListener('ended', () => {
       this.playing = false;
+      this.stopTicker();
     });
     this.audio = el;
+  }
+
+  startTicker() {
+    if (this.syncTimer) return;
+    this.syncTimer = window.setInterval(() => {
+      if (this.playing) this.emitTime();
+    }, 100);
+  }
+
+  stopTicker() {
+    if (this.syncTimer) {
+      window.clearInterval(this.syncTimer);
+      this.syncTimer = null;
+    }
   }
 
   ensureSfxCtx() {
@@ -45,7 +59,7 @@ class MuseumAudio {
   emitTime() {
     if (!this.audio || !this.onTimeUpdateCb) return;
     const t = this.audio.currentTime || 0;
-    const duration = this.audio.duration || 165;
+    const duration = this.audio.duration || 165.16;
     const lyrics = MUSEUM_CONFIG.music.lyrics || [];
     let currentLine = '';
     let lineIndex = -1;
@@ -72,6 +86,7 @@ class MuseumAudio {
     try {
       await this.audio.play();
       this.playing = true;
+      this.startTicker();
       this.emitTime();
       return true;
     } catch {
@@ -84,6 +99,7 @@ class MuseumAudio {
     if (!this.audio) return;
     this.audio.pause();
     this.playing = false;
+    this.stopTicker();
     this.emitTime();
   }
 
@@ -139,7 +155,7 @@ class MuseumAudio {
     });
   }
 
-  /** Realistic soft firecracker crackle + warm boom burst */
+  /** Soft realistic firecracker pop + warm sparkle crackle */
   playFirecrackerBurst(intensity = 1) {
     this.ensureSfxCtx();
     if (!this.sfxCtx) return;
@@ -147,7 +163,6 @@ class MuseumAudio {
     const ctx = this.sfxCtx;
     const now = ctx.currentTime;
 
-    // 1. Filtered noise pop / crackle
     const bufferSize = Math.floor(ctx.sampleRate * 0.45);
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
@@ -173,7 +188,6 @@ class MuseumAudio {
     nGain.connect(ctx.destination);
     noise.start(now);
 
-    // 2. Soft low thump
     const thump = ctx.createOscillator();
     const tGain = ctx.createGain();
     thump.type = 'sine';
@@ -186,7 +200,6 @@ class MuseumAudio {
     thump.start(now);
     thump.stop(now + 0.26);
 
-    // 3. Tiny twinkling sparkle crackles
     for (let s = 0; s < 3; s++) {
       const delay = 0.08 + Math.random() * 0.22;
       const osc = ctx.createOscillator();

@@ -11,7 +11,7 @@
 export const MUSEUM_CONFIG = {
   // Title & Loading Screen (no girl's name shown anywhere)
   museumTitle: 'Our Museum',
-  partnerFrom: 'Anees',
+  partnerFrom: 'Anish',
   loadingSubtitle: 'Made for you by {from}',
   loadingText: 'Preparing the collection...',
 
@@ -21,7 +21,7 @@ export const MUSEUM_CONFIG = {
     'Every frame in this hall holds a quiet feeling I never want to fade. Walk slowly — there is something I have been wanting to ask you at the end.',
 
   // Companion Avatar Floating Name Pill
-  companionLabel: 'Anees',
+  companionLabel: 'Anish',
 
   // Framed Artwork Captions (matched in order to images in prompt/ or public/artworks/)
   artworks: [
@@ -77,39 +77,37 @@ export const MUSEUM_CONFIG = {
     },
   ],
 
-  // Soundtrack & Soft-Corner Synced Lyrical Display
+  // Soundtrack & Beat-Synced Soft-Corner Lyrical Display
   music: {
     src: '/audio/be-my-baby.m4a',
     title: 'Be My Baby',
     artist: 'The Ronettes',
     /**
-     * Timestamped lines (in seconds) shown softly in the bottom-left corner
-     * as the track plays. Replace any line freely to customize your lyric cards!
+     * Exact timestamps (seconds) aligned to the vocal section entries of
+     * `public/audio/be-my-baby.m4a` (165.16s total):
+     *   Verse 1: 0:01  •  Pre-Chorus: 0:16  •  Chorus 1: 0:31
+     *   Verse 2: 0:51  •  Bridge:     1:10  •  Chorus 2: 1:21
+     *   Break:   1:41  •  Chorus 3:   1:51  •  Outro:    2:00
+     * Edit any line below freely to customize your exact personal captions/lyrics.
      */
     lyrics: [
-      { time: 0, text: '♪  Waiting for you at the door...' },
-      { time: 4, text: 'From the very first night, something shifted.' },
-      { time: 11, text: 'A quiet smile that stayed in my mind.' },
-      { time: 18, text: 'If I get the chance, I’m never letting go.' },
-      { time: 25, text: 'Say you’ll stay close — I’ll make you smile every day.' },
-      { time: 33, text: 'Everywhere we walk feels like our own movie.' },
-      { time: 39, text: 'Be my baby...' },
-      { time: 45, text: 'My one and only favorite person.' },
-      { time: 51, text: 'Say you’ll be mine tonight.' },
-      { time: 57, text: 'Let me make you happy, just wait and see.' },
-      { time: 65, text: 'Every little moment with you hits different.' },
-      { time: 72, text: 'Since the day I saw you, I’ve been waiting.' },
-      { time: 79, text: 'Honestly? I just really adore you.' },
-      { time: 86, text: 'Be my baby...' },
-      { time: 92, text: 'Walk a little closer, hold my hand.' },
-      { time: 98, text: 'Say you’ll be my darling.' },
-      { time: 105, text: '♪  (drumbeat & strings drifting through the hall)' },
-      { time: 115, text: 'Every frame in this museum reminds me of you.' },
-      { time: 122, text: 'Be my baby — now and for a long time.' },
-      { time: 130, text: 'My favorite hello in the whole world.' },
-      { time: 138, text: 'Be my baby...' },
-      { time: 146, text: 'Okay, I’m really glad you walked down this hall.' },
-      { time: 155, text: '♪  (fade out with a full heart)' },
+      { time: 0.0, text: '♪  (Drumbeat intro)' },
+      { time: 1.0, text: 'The night we met... ♪' },
+      { time: 16.0, text: '♪  Verse 1 — never letting go' },
+      { time: 20.0, text: 'Say you’ll stay right here with me ♪' },
+      { time: 31.0, text: 'Be my, be my baby ♪' },
+      { time: 41.0, text: 'My one and only baby ♪' },
+      { time: 51.0, text: '♪  Verse 2 — making you happy' },
+      { time: 60.0, text: 'Every moment with you feels like three ♪' },
+      { time: 70.0, text: '♪  Waiting for you all along' },
+      { time: 81.0, text: 'So won’t you be my baby? ♪' },
+      { time: 91.0, text: 'Be my little baby ♪' },
+      { time: 101.0, text: '♪  (Strings & drumbeat swell)' },
+      { time: 111.0, text: 'Come on and be my baby ♪' },
+      { time: 120.0, text: 'Be my, be my baby now ♪' },
+      { time: 131.0, text: 'Be my baby — wanting more ♪' },
+      { time: 140.0, text: 'Be my baby ♪' },
+      { time: 150.0, text: 'Be my baby... (forever) ♪' },
     ],
   },
 

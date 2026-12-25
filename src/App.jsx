@@ -43,8 +43,13 @@ function HeartsOverlay({ active }) {
   );
 }
 
+function fmtTime(sec) {
+  const s = Math.max(0, Math.floor(sec || 0));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
 /** Tasteful soft-corner music & synced lyric card (bottom-left, unobtrusive) */
-function SoftCornerLyrics({ musicOn, onToggle, lyricLine, lyricIndex, progressRatio }) {
+function SoftCornerLyrics({ musicOn, onToggle, lyricLine, lyricIndex, progressRatio, currentTime, duration }) {
   return (
     <div className="lyric-corner" role="region" aria-label="Now playing">
       {lyricLine && (
@@ -66,7 +71,9 @@ function SoftCornerLyrics({ musicOn, onToggle, lyricLine, lyricIndex, progressRa
             <Music size={11} style={{ marginRight: 4, opacity: 0.8 }} />
             {MUSEUM_CONFIG.music.title}
           </span>
-          <span className="music-pill-artist">{MUSEUM_CONFIG.music.artist}</span>
+          <span className="music-pill-artist">
+            {MUSEUM_CONFIG.music.artist} • {fmtTime(currentTime)}/{fmtTime(duration)}
+          </span>
           <span className="music-pill-track">
             <span
               className="music-pill-fill"
@@ -97,6 +104,8 @@ export default function App() {
   const [lyricLine, setLyricLine] = useState(MUSEUM_CONFIG.music.lyrics[0]?.text || '');
   const [lyricIndex, setLyricIndex] = useState(0);
   const [trackProgress, setTrackProgress] = useState(0);
+  const [trackTime, setTrackTime] = useState(0);
+  const [trackDuration, setTrackDuration] = useState(165.16);
 
   const [mode, setMode] = useState('explore'); // 'explore' | 'proposal' | 'hug'
   const [showProposalOverlay, setShowProposalOverlay] = useState(false);
@@ -108,6 +117,8 @@ export default function App() {
     ambientMusic.init();
     ambientMusic.setOnTimeUpdate(({ time, duration, line, lineIndex, playing }) => {
       setMusicOn(playing);
+      setTrackTime(time);
+      setTrackDuration(duration);
       setTrackProgress(duration > 0 ? time / duration : 0);
       if (line) {
         setLyricLine(line);
@@ -260,7 +271,7 @@ export default function App() {
         </div>
       </div>
 
-      {/* Floating Companion Name Pill (`● Anees`) */}
+      {/* Floating Companion Name Pill (`● Anish`) */}
       <div
         ref={pillRef}
         className="companion-pill"
@@ -334,6 +345,8 @@ export default function App() {
           lyricLine={lyricLine}
           lyricIndex={lyricIndex}
           progressRatio={trackProgress}
+          currentTime={trackTime}
+          duration={trackDuration}
         />
       )}
 
