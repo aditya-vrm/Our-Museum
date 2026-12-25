@@ -487,6 +487,11 @@ function buildFemaleFigurine() {
   rightHand.position.set(0, -0.2, 0.005);
   rightForearm.add(rightHand);
 
+  // Floating name pill anchor cleanly above her hair
+  const nameAnchor = new THREE.Object3D();
+  nameAnchor.position.set(0, 1.84, 0);
+  root.add(nameAnchor);
+
   return {
     root,
     body,
@@ -505,6 +510,7 @@ function buildFemaleFigurine() {
     rightArm,
     rightForearm,
     rightHand,
+    nameAnchor,
   };
 }
 

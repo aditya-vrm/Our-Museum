@@ -95,6 +95,7 @@ export default function App() {
   const mountRef = useRef(null);
   const engineRef = useRef(null);
   const pillRef = useRef(null);
+  const girlPillRef = useRef(null);
   const autoPlayedRef = useRef(false);
 
   const [progress, setProgress] = useState(0);
@@ -221,6 +222,16 @@ export default function App() {
         el.style.opacity = '1';
         el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
       },
+      onPlayerPillUpdate: ({ x, y, visible }) => {
+        const el = girlPillRef.current;
+        if (!el) return;
+        if (!visible || !alive) {
+          el.style.opacity = '0';
+          return;
+        }
+        el.style.opacity = '1';
+        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      },
     });
 
     engineRef.current = engine;
@@ -319,7 +330,7 @@ export default function App() {
         )}
       </div>
 
-      {/* Floating Companion Name Pill (`● Anish`) */}
+      {/* Floating Name Pills (`● Anish` & `● Hlutie`) */}
       <div
         ref={pillRef}
         className="companion-pill"
@@ -327,6 +338,14 @@ export default function App() {
       >
         <span className="companion-dot" />
         <span>{MUSEUM_CONFIG.companionLabel}</span>
+      </div>
+      <div
+        ref={girlPillRef}
+        className="companion-pill"
+        style={{ opacity: loaded ? 1 : 0, display: showProposalOverlay ? 'none' : 'inline-flex' }}
+      >
+        <span className="companion-dot" />
+        <span>{MUSEUM_CONFIG.partnerTo}</span>
       </div>
 
       {/* Top-Left Title Badge */}

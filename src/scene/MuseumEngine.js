@@ -382,18 +382,26 @@ export class MuseumEngine {
     this.camera.lookAt(this.camLook);
   }
 
-  updateNamePill() {
-    if (!this.avatars || !this.callbacks.onNamePillUpdate) return;
-    this.avatars.anish.nameAnchor.getWorldPosition(this.tempVec);
+  projectAnchor(anchor) {
+    anchor.getWorldPosition(this.tempVec);
     this.tempVec.project(this.camera);
-
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
-    const visible = this.tempVec.z >= -1 && this.tempVec.z <= 1;
-    const x = (this.tempVec.x * 0.5 + 0.5) * w;
-    const y = (-this.tempVec.y * 0.5 + 0.5) * h;
+    return {
+      x: (this.tempVec.x * 0.5 + 0.5) * w,
+      y: (-this.tempVec.y * 0.5 + 0.5) * h,
+      visible: this.tempVec.z >= -1 && this.tempVec.z <= 1,
+    };
+  }
 
-    this.callbacks.onNamePillUpdate({ x, y, visible });
+  updateNamePill() {
+    if (!this.avatars) return;
+    if (this.callbacks.onNamePillUpdate && this.avatars.anish.nameAnchor) {
+      this.callbacks.onNamePillUpdate(this.projectAnchor(this.avatars.anish.nameAnchor));
+    }
+    if (this.callbacks.onPlayerPillUpdate && this.avatars.girl.nameAnchor) {
+      this.callbacks.onPlayerPillUpdate(this.projectAnchor(this.avatars.girl.nameAnchor));
+    }
   }
 
   animate() {
