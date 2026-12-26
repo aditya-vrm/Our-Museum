@@ -3,6 +3,7 @@ import { Heart, Volume2, VolumeX, X, RotateCcw, Eye, Sparkles, Music, Play, Paus
 import { MUSEUM_CONFIG, formatText } from './config.js';
 import { ambientMusic } from './audio.js';
 import { CatHeartSvg } from './components/CatHeartSvg.jsx';
+import { MobileJoystick } from './components/MobileJoystick.jsx';
 import { MuseumEngine } from './scene/MuseumEngine.js';
 
 function HeartsOverlay({ active }) {
@@ -113,6 +114,20 @@ export default function App() {
   const [showProposalOverlay, setShowProposalOverlay] = useState(false);
   const [noCount, setNoCount] = useState(0);
   const [selectedArtwork, setSelectedArtwork] = useState(null);
+  const [isTouchUI, setIsTouchUI] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth <= 900;
+  });
+
+  useEffect(() => {
+    const updateTouchUI = () => {
+      const touch =
+        window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth <= 900;
+      setIsTouchUI(Boolean(touch));
+    };
+    window.addEventListener('resize', updateTouchUI);
+    return () => window.removeEventListener('resize', updateTouchUI);
+  }, []);
 
   // Sync song playback time -> soft-corner lyrical captions
   useEffect(() => {
@@ -282,8 +297,13 @@ export default function App() {
     setShowProposalOverlay(false);
     setSelectedArtwork(null);
     setMode('explore');
+    engineRef.current?.setJoystickInput({ x: 0, y: 0 });
     engineRef.current?.walkAgain();
     engineRef.current?.setHoldHands(true);
+  };
+
+  const handleJoystickMove = (vec) => {
+    engineRef.current?.setJoystickInput(vec);
   };
 
   const teaseText =
@@ -417,11 +437,16 @@ export default function App() {
         />
       )}
 
-      {/* Unobtrusive Controls Hint */}
-      {loaded && (
+      {/* Unobtrusive Controls Hint (desktop only; touch shows virtual joystick) */}
+      {loaded && !isTouchUI && (
         <div className={`controls-hint ${mode !== 'explore' ? 'hidden' : ''}`}>
           {MUSEUM_CONFIG.controlsHint}
         </div>
+      )}
+
+      {/* Touch Virtual Joystick (phones & tablets during explore) */}
+      {loaded && isTouchUI && mode === 'explore' && (
+        <MobileJoystick onMove={handleJoystickMove} />
       )}
 
       {/* Clicked Artwork Romantic Caption Card */}

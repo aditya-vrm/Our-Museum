@@ -21,8 +21,13 @@ export class MuseumEngine {
     this.proposalTriggered = false;
     this.noCount = 0;
 
-    // Keyboard state
+    // Keyboard + mobile virtual joystick state
     this.keys = new Set();
+    this.joystickVec = { x: 0, y: 0 };
+
+    // Multi-touch pointer tracking for smooth simultaneous drag-look + pinch-zoom
+    this.activePointers = new Map();
+    this.lastPinchDist = 0;
 
     // Camera spherical controls (yaw around player, gentle vertical pitch)
     this.camYaw = 0;       // 0 looks straight down -Z toward the proposal wall
@@ -30,6 +35,7 @@ export class MuseumEngine {
     this.camDist = 4.65;
     this.isDragging = false;
     this.dragMoved = false;
+    this.dragPointerId = null;
     this.lastPointer = { x: 0, y: 0 };
 
     // Smooth camera state for lerping
@@ -49,6 +55,29 @@ export class MuseumEngine {
     this.initRenderer();
   }
 
+  /** Adapts camera FOV & default distance cleanly for portrait phones vs. desktop */
+  applyResponsiveCamera() {
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    const aspect = w / Math.max(1, h);
+    this.camera.aspect = aspect;
+    if (aspect < 0.72) {
+      this.camera.fov = 66;
+    } else if (aspect < 1.0) {
+      this.camera.fov = 58;
+    } else {
+      this.camera.fov = 50;
+    }
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h);
+  }
+
+  /** Receives analog movement vector { x: -1..1 right, y: -1..1 forward } from touch joystick */
+  setJoystickInput(vec) {
+    this.joystickVec.x = THREE.MathUtils.clamp(vec?.x || 0, -1, 1);
+    this.joystickVec.y = THREE.MathUtils.clamp(vec?.y || 0, -1, 1);
+  }
+
   initRenderer() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x161618);
@@ -56,7 +85,11 @@ export class MuseumEngine {
 
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
-    this.camera = new THREE.PerspectiveCamera(50, w / h, 0.1, 80);
+    const aspect = w / Math.max(1, h);
+    const startFov = aspect < 0.72 ? 66 : aspect < 1.0 ? 58 : 50;
+    this.camDist = aspect < 0.85 ? 5.6 : 4.65;
+
+    this.camera = new THREE.PerspectiveCamera(startFov, aspect, 0.1, 80);
     this.camera.position.copy(this.camPos);
 
     this.renderer = new THREE.WebGLRenderer({
@@ -70,6 +103,7 @@ export class MuseumEngine {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.06;
 
+    this.renderer.domElement.style.touchAction = 'none';
     this.container.appendChild(this.renderer.domElement);
   }
 
@@ -102,11 +136,7 @@ export class MuseumEngine {
   bindEvents() {
     this.onResize = () => {
       if (this.disposed) return;
-      const w = this.container.clientWidth || window.innerWidth;
-      const h = this.container.clientHeight || window.innerHeight;
-      this.camera.aspect = w / h;
-      this.camera.updateProjectionMatrix();
-      this.renderer.setSize(w, h);
+      this.applyResponsiveCamera();
     };
 
     this.onKeyDown = (e) => {
@@ -132,38 +162,81 @@ export class MuseumEngine {
 
     this.onPointerDown = (e) => {
       if (e.target !== this.renderer.domElement) return;
-      this.isDragging = true;
-      this.dragMoved = false;
-      this.lastPointer.x = e.clientX;
-      this.lastPointer.y = e.clientY;
+      this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (this.activePointers.size === 1) {
+        this.isDragging = true;
+        this.dragMoved = false;
+        this.dragPointerId = e.pointerId;
+        this.lastPointer.x = e.clientX;
+        this.lastPointer.y = e.clientY;
+      } else if (this.activePointers.size === 2) {
+        this.dragMoved = true;
+        const pts = Array.from(this.activePointers.values());
+        this.lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      }
     };
 
     this.onPointerMove = (e) => {
-      if (!this.isDragging || this.mode !== 'explore') return;
+      if (!this.activePointers.has(e.pointerId)) return;
+      this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (this.mode !== 'explore') return;
+
+      // Two-finger pinch zoom on mobile
+      if (this.activePointers.size === 2) {
+        const pts = Array.from(this.activePointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        if (this.lastPinchDist > 0) {
+          const delta = this.lastPinchDist - dist;
+          this.camDist = THREE.MathUtils.clamp(this.camDist + delta * 0.012, 3.1, 7.6);
+        }
+        this.lastPinchDist = dist;
+        return;
+      }
+
+      if (!this.isDragging || this.dragPointerId !== e.pointerId) return;
       const dx = e.clientX - this.lastPointer.x;
       const dy = e.clientY - this.lastPointer.y;
-      if (Math.abs(dx) + Math.abs(dy) > 3) this.dragMoved = true;
+      if (Math.abs(dx) + Math.abs(dy) > 4) this.dragMoved = true;
       this.lastPointer.x = e.clientX;
       this.lastPointer.y = e.clientY;
 
-      this.camYaw -= dx * 0.0055;
-      this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * 0.0042, 0.04, 0.62);
+      const sens = e.pointerType === 'touch' ? 0.0072 : 0.0055;
+      this.camYaw -= dx * sens;
+      this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * 0.0046, 0.04, 0.62);
     };
 
     this.onPointerUp = (e) => {
-      if (this.isDragging && !this.dragMoved) {
-        if (this.mode === 'explore') {
-          this.tryPickArtwork(e.clientX, e.clientY);
-        } else if (this.mode === 'hug') {
-          this.launchFirecrackerAtPointer(e.clientX, e.clientY);
-        }
+      if (!this.activePointers.has(e.pointerId)) return;
+      const wasPrimary = this.dragPointerId === e.pointerId && this.activePointers.size === 1;
+      this.activePointers.delete(e.pointerId);
+
+      if (this.activePointers.size < 2) {
+        this.lastPinchDist = 0;
       }
-      this.isDragging = false;
+
+      if (wasPrimary) {
+        if (this.isDragging && !this.dragMoved) {
+          if (this.mode === 'explore') {
+            this.tryPickArtwork(e.clientX, e.clientY);
+          } else if (this.mode === 'hug') {
+            this.launchFirecrackerAtPointer(e.clientX, e.clientY);
+          }
+        }
+        this.isDragging = false;
+        this.dragPointerId = null;
+      } else if (this.activePointers.size === 1) {
+        const [remainingId, remainingPt] = this.activePointers.entries().next().value;
+        this.dragPointerId = remainingId;
+        this.lastPointer.x = remainingPt.x;
+        this.lastPointer.y = remainingPt.y;
+      }
     };
 
     this.onWheel = (e) => {
       if (this.mode !== 'explore') return;
-      this.camDist = THREE.MathUtils.clamp(this.camDist + e.deltaY * 0.0025, 3.1, 6.8);
+      this.camDist = THREE.MathUtils.clamp(this.camDist + e.deltaY * 0.0025, 3.1, 7.6);
     };
 
     window.addEventListener('resize', this.onResize);
@@ -172,6 +245,7 @@ export class MuseumEngine {
     this.renderer.domElement.addEventListener('pointerdown', this.onPointerDown);
     window.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
+    window.addEventListener('pointercancel', this.onPointerUp);
     this.renderer.domElement.addEventListener('wheel', this.onWheel, { passive: true });
   }
 
@@ -298,7 +372,14 @@ export class MuseumEngine {
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) right += 1;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) right -= 1;
 
-    if (fwd === 0 && right === 0) return 0;
+    // Combine touch joystick analog input smoothly
+    if (Math.abs(this.joystickVec.x) > 0.01 || Math.abs(this.joystickVec.y) > 0.01) {
+      right += this.joystickVec.x;
+      fwd += this.joystickVec.y;
+    }
+
+    const inputMag = Math.min(1, Math.hypot(fwd, right));
+    if (inputMag < 0.01) return 0;
 
     // Camera-relative planar basis
     const lookX = -Math.sin(this.camYaw);
@@ -312,7 +393,7 @@ export class MuseumEngine {
     mx /= len;
     mz /= len;
 
-    const speed = 3.65;
+    const speed = 3.65 * inputMag;
     girl.position.x += mx * speed * dt;
     girl.position.z += mz * speed * dt;
     this.resolveCollisions(girl.position);
@@ -339,12 +420,13 @@ export class MuseumEngine {
       }, 1700);
     }
 
-    return 1;
+    return inputMag;
   }
 
   updateCamera(dt) {
     if (!this.avatars) return;
     const k = 1 - Math.exp(-5.8 * dt);
+    const isPortrait = this.camera.aspect < 0.85;
 
     if (this.mode === 'explore') {
       const target = this.avatars.girl.root.position;
@@ -366,13 +448,12 @@ export class MuseumEngine {
         target.z - Math.cos(this.camYaw) * 0.4
       );
     } else if (this.mode === 'proposal') {
-      // Framing inspired directly by the reference video: both avatars + bench + giant proposal screen
-      this.desiredPos.set(0.05, 1.85, -11.95);
+      // Pull back gracefully on portrait phones so the full wall & both figurines fit
+      this.desiredPos.set(0.05, isPortrait ? 1.95 : 1.85, isPortrait ? -9.5 : -11.95);
       this.desiredLook.set(0, 1.78, -17.6);
     } else if (this.mode === 'hug') {
-      // Gentle warm cinematic pullback framing the embrace beneath "forever starts now ❤️"
-      const drift = Math.sin(this.elapsed * 0.5) * 0.35;
-      this.desiredPos.set(drift, 1.72, -12.35);
+      const drift = Math.sin(this.elapsed * 0.5) * (isPortrait ? 0.2 : 0.35);
+      this.desiredPos.set(drift, isPortrait ? 1.82 : 1.72, isPortrait ? -10.1 : -12.35);
       this.desiredLook.set(0, 1.86, -17.8);
     }
 
@@ -434,6 +515,7 @@ export class MuseumEngine {
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('pointermove', this.onPointerMove);
     window.removeEventListener('pointerup', this.onPointerUp);
+    window.removeEventListener('pointercancel', this.onPointerUp);
     if (this.renderer?.domElement) {
       this.renderer.domElement.removeEventListener('pointerdown', this.onPointerDown);
       this.renderer.domElement.removeEventListener('wheel', this.onWheel);
